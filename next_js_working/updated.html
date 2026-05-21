@@ -1,0 +1,24 @@
+<div id="root"></div>
+
+<script>
+  function Button(text) {
+    const button = document.createElement("button");
+    button.innerText = text;
+    return button;
+  }
+
+  function App() {
+    const div = document.createElement("div");
+
+    const h1 = document.createElement("h1");
+    h1.innerText = "Hello Muragesh";
+
+    div.appendChild(h1);
+    div.appendChild(Button("Click me"));
+
+    return div;
+  }
+
+  document.getElementById("root").appendChild(App());
+   document.getElementById("root").appendChild(App());
+</script>

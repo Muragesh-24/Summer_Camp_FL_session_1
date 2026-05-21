@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>IITK Family Tree - Worker + Canvas/SVG Demo</title>
+  <link rel="icon" href="data:,">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #eef3fb;
+      --panel: rgba(255, 255, 255, 0.92);
+      --border: #dbe3f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #111827;
+      --accent: #2563eb;
+      --shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+    }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, #ffffff 0, #eef4ff 38%, #e8eef8 100%);
+    }
+
+    #app {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+    }
+
+    #sidebar {
+      height: 100vh;
+      padding: 20px;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      border-right: 1px solid var(--border);
+      box-shadow: 10px 0 40px rgba(15, 23, 42, 0.06);
+      z-index: 20;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .brand-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #111827, #334155);
+      color: white;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      box-shadow: var(--shadow);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+
+    .brand p {
+      margin: 5px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .card {
+      padding: 16px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.05);
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 11px 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s ease;
+      font-size: 13px;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid #dbe3f0;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: white;
+    }
+
+    .mode-active {
+      background: #2563eb !important;
+      color: white !important;
+      border-color: #2563eb !important;
+    }
+
+    .status {
+      margin-top: 12px;
+      padding: 12px 13px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      color: #475569;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stat {
+      padding: 14px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+      border: 1px solid #e2e8f0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 22px;
+      letter-spacing: -0.04em;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    #search {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 15px;
+      border: 1px solid #cbd5e1;
+      outline: none;
+      font-size: 14px;
+      background: #f8fafc;
+    }
+
+    #search:focus {
+      background: white;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .control-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .hint {
+      padding: 14px;
+      border-radius: 20px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .hint b {
+      color: white;
+    }
+
+    #main {
+      position: relative;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #canvas {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    #canvas:active {
+      cursor: grabbing;
+    }
+
+    #svgLayer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: none;
+      z-index: 2;
+    }
+
+    #svgWorld .svg-edge {
+      fill: none;
+      stroke: rgba(71, 85, 105, 0.28);
+      stroke-width: 1.5;
+    }
+
+    #svgWorld .svg-node-card {
+      fill: white;
+      stroke: #cbd5e1;
+      stroke-width: 1.2;
+      filter: drop-shadow(0 8px 10px rgba(15, 23, 42, 0.12));
+    }
+
+    #svgWorld .svg-node-card.highlighted {
+      fill: #1d4ed8;
+      stroke: #1d4ed8;
+    }
+
+    #svgWorld .svg-node-name {
+      text-anchor: middle;
+      dominant-baseline: middle;
+      font-size: 13px;
+      font-weight: 700;
+      fill: #0f172a;
+    }
+
+    #svgWorld .svg-node-meta {
+      text-anchor: middle;
+      dominant-baseline: middle;
+      font-size: 11px;
+      fill: #64748b;
+    }
+
+    #svgWorld .highlighted-text {
+      fill: white;
+    }
+
+    #svgWorld .highlighted-meta {
+      fill: #dbeafe;
+    }
+
+    #floatingTop {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      box-shadow: var(--shadow);
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #floatingTop strong {
+      display: block;
+      font-size: 14px;
+    }
+
+    #floatingTop span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    #zoomBadge {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: white;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    #tooltip {
+      position: fixed;
+      display: none;
+      pointer-events: none;
+      background: #0f172a;
+      color: white;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      z-index: 40;
+      max-width: 280px;
+      box-shadow: var(--shadow);
+    }
+
+    #tooltip b {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 800;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">FT</div>
+        <div>
+          <h1>IITK Family Tree</h1>
+          <p>Compare Worker + Canvas vs Worker + SVG rendering.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Dataset</h2>
+
+        <button class="btn-primary" onclick="loadTree()">Load Full Tree</button>
+
+        <div class="stats">
+          <div class="stat">
+            <b id="nodeCount">0</b>
+            <span>Nodes</span>
+          </div>
+          <div class="stat">
+            <b id="edgeCount">0</b>
+            <span>Edges</span>
+          </div>
+        </div>
+
+        <div class="status" id="status">Ready. Click Load Full Tree.</div>
+      </div>
+
+      <div class="card">
+        <h2>Search</h2>
+
+        <input id="search" placeholder="Search name or roll number..." />
+
+        <div class="control-grid">
+          <button class="btn-secondary" onclick="clearSearch()">Clear</button>
+          <button class="btn-accent" onclick="focusHighlighted()">Focus</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Render mode</h2>
+
+        <div class="btn-row">
+          <button id="canvasModeBtn" class="btn-accent mode-active" onclick="switchMode('canvas')">
+            Canvas Mode
+          </button>
+          <button id="svgModeBtn" class="btn-secondary" onclick="switchMode('svg')">
+            SVG Mode
+          </button>
+        </div>
+
+        <div class="status" id="modeInfo">
+          Canvas mode: Worker handles computation, Canvas handles fast rendering.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>View controls</h2>
+
+        <div class="btn-row">
+          <button class="btn-secondary" onclick="zoomIn()">Zoom In</button>
+          <button class="btn-secondary" onclick="zoomOut()">Zoom Out</button>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-secondary" onclick="fitToScreen()">Fit Tree</button>
+          <button class="btn-secondary" onclick="resetView()">Reset</button>
+        </div>
+      </div>
+
+      <div class="hint">
+        <b>Demo line:</b><br>
+        Worker fixes the computation bottleneck.
+        Canvas fixes the rendering bottleneck.
+        SVG mode uses the same worker but creates many SVG elements, so rendering may feel heavier.
+        <br><br>
+        Use <span class="kbd">scroll</span> to zoom and drag to pan.
+      </div>
+    </aside>
+
+    <main id="main">
+      <div id="floatingTop">
+        <div>
+          <strong>Interactive Full Tree View</strong>
+          <span>Drag to pan · Scroll to zoom · Search to jump</span>
+        </div>
+        <div id="zoomBadge">100%</div>
+      </div>
+
+      <canvas id="canvas"></canvas>
+
+      <svg id="svgLayer">
+        <g id="svgWorld"></g>
+      </svg>
+    </main>
+  </div>
+
+  <div id="tooltip"></div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const svgLayer = document.getElementById("svgLayer");
+    const svgWorld = document.getElementById("svgWorld");
+
+    const statusEl = document.getElementById("status");
+    const modeInfo = document.getElementById("modeInfo");
+    const searchInput = document.getElementById("search");
+    const tooltip = document.getElementById("tooltip");
+    const nodeCountEl = document.getElementById("nodeCount");
+    const edgeCountEl = document.getElementById("edgeCount");
+    const zoomBadge = document.getElementById("zoomBadge");
+
+    const canvasModeBtn = document.getElementById("canvasModeBtn");
+    const svgModeBtn = document.getElementById("svgModeBtn");
+
+    let worker;
+    let graph = null;
+    let nodes = [];
+    let edges = [];
+    let highlightedNodeId = null;
+
+    let renderMode = "canvas";
+    let svgNeedsRebuild = true;
+    let renderRequested = false;
+
+    let camera = {
+      x: 80,
+      y: 80,
+      scale: 0.7
+    };
+
+    let isDragging = false;
+    let lastMouse = { x: 0, y: 0 };
+
+    function getCanvasSize() {
+      const rect = canvas.getBoundingClientRect();
+
+      return {
+        width: rect.width,
+        height: rect.height
+      };
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const size = getCanvasSize();
+
+      canvas.width = size.width * dpr;
+      canvas.height = size.height * dpr;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      requestRender();
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    async function loadTree() {
+      setStatus("Loading data.json...");
+
+      if (worker) {
+        worker.terminate();
+      }
+
+      worker = new Worker("tree-worker.js");
+
+      worker.onmessage = function (event) {
+        const { type, payload } = event.data;
+
+        if (type === "PROGRESS") {
+          setStatus(payload.message);
+        }
+
+        if (type === "READY") {
+          graph = payload;
+          nodes = payload.nodes;
+          edges = payload.edges;
+          svgNeedsRebuild = true;
+
+          nodeCountEl.textContent = nodes.length.toLocaleString();
+          edgeCountEl.textContent = edges.length.toLocaleString();
+
+          setStatus("Ready. Full tree loaded smoothly.");
+
+          fitToScreen();
+          requestRender();
+        }
+
+        if (type === "SEARCH_RESULT") {
+          highlightedNodeId = payload.nodeId;
+          svgNeedsRebuild = true;
+
+          if (highlightedNodeId !== null) {
+            focusHighlighted();
+            setStatus("Search match found and focused.");
+          } else {
+            setStatus("No matching node found.");
+          }
+
+          requestRender();
+        }
+
+        if (type === "ERROR") {
+          setStatus("Error: " + payload.message);
+        }
+      };
+
+      try {
+        const response = await fetch("data.json");
+
+        if (!response.ok) {
+          throw new Error("data.json not found");
+        }
+
+        const data = await response.json();
+
+        setStatus("Sending data to worker...");
+
+        worker.postMessage({
+          type: "INIT",
+          payload: data
+        });
+      } catch (error) {
+        setStatus("Could not load data.json. Run using local server and keep data.json beside index.html.");
+      }
+    }
+
+    function switchMode(mode) {
+      renderMode = mode;
+
+      if (mode === "canvas") {
+        canvasModeBtn.classList.add("mode-active");
+        svgModeBtn.classList.remove("mode-active");
+
+        svgLayer.style.display = "none";
+        canvas.style.display = "block";
+
+        modeInfo.textContent = "Canvas mode: one canvas element redraws pixels efficiently. Best for huge trees.";
+        setStatus("Canvas mode: fastest rendering for huge trees.");
+      }
+
+      if (mode === "svg") {
+        svgModeBtn.classList.add("mode-active");
+        canvasModeBtn.classList.remove("mode-active");
+
+        svgLayer.style.display = "block";
+        canvas.style.display = "block";
+
+        svgNeedsRebuild = true;
+
+        modeInfo.textContent = "SVG mode: same worker computation, but many SVG DOM elements can make rendering heavier.";
+        setStatus("SVG mode: same worker, but rendering may lag due to many SVG elements.");
+      }
+
+      requestRender();
+    }
+
+    function resetView() {
+      camera = {
+        x: 80,
+        y: 100,
+        scale: 0.7
+      };
+
+      requestRender();
+    }
+
+    function fitToScreen() {
+      if (!graph) return;
+
+      const size = getCanvasSize();
+
+      const scaleX = (size.width - 120) / graph.width;
+      const scaleY = (size.height - 150) / graph.height;
+
+      camera.scale = Math.max(Math.min(scaleX, scaleY), 0.18);
+      camera.scale = Math.min(camera.scale, 0.75);
+
+      camera.x = 70;
+      camera.y = 110;
+
+      requestRender();
+    }
+
+    function zoomAtCenter(factor) {
+      const size = getCanvasSize();
+      const centerX = size.width / 2;
+      const centerY = size.height / 2;
+
+      const before = screenToWorld(centerX, centerY);
+
+      camera.scale *= factor;
+      camera.scale = Math.max(0.04, Math.min(camera.scale, 3.5));
+
+      const after = screenToWorld(centerX, centerY);
+
+      camera.x += (after.x - before.x) * camera.scale;
+      camera.y += (after.y - before.y) * camera.scale;
+
+      requestRender();
+    }
+
+    function zoomIn() {
+      zoomAtCenter(1.25);
+    }
+
+    function zoomOut() {
+      zoomAtCenter(0.8);
+    }
+
+    function clearSearch() {
+      searchInput.value = "";
+      highlightedNodeId = null;
+      svgNeedsRebuild = true;
+      requestRender();
+    }
+
+    function focusHighlighted() {
+      if (highlightedNodeId === null || !nodes[highlightedNodeId]) return;
+
+      const node = nodes[highlightedNodeId];
+      const size = getCanvasSize();
+
+      camera.scale = Math.max(camera.scale, 0.85);
+      camera.scale = Math.min(camera.scale, 1.5);
+
+      camera.x = size.width / 2 - node.x * camera.scale;
+      camera.y = size.height / 2 - node.y * camera.scale;
+
+      requestRender();
+    }
+
+    function requestRender() {
+      if (renderRequested) return;
+
+      renderRequested = true;
+
+      requestAnimationFrame(() => {
+        renderRequested = false;
+        render();
+      });
+    }
+
+    function render() {
+      const size = getCanvasSize();
+
+      ctx.clearRect(0, 0, size.width, size.height);
+      drawBackground(size.width, size.height);
+
+      if (!graph) {
+        svgLayer.style.display = "none";
+        drawEmptyState(size.width, size.height);
+        updateZoomBadge();
+        return;
+      }
+
+      if (renderMode === "canvas") {
+        svgLayer.style.display = "none";
+
+        ctx.save();
+        ctx.translate(camera.x, camera.y);
+        ctx.scale(camera.scale, camera.scale);
+
+        drawEdges();
+        drawNodes();
+
+        ctx.restore();
+      }
+
+      if (renderMode === "svg") {
+        svgLayer.style.display = "block";
+
+        if (svgNeedsRebuild) {
+          buildSvgTree();
+          svgNeedsRebuild = false;
+        }
+
+        updateSvgTransform();
+      }
+
+      updateZoomBadge();
+    }
+
+    function buildSvgTree() {
+      svgWorld.innerHTML = "";
+
+      if (!graph) return;
+
+      const fragment = document.createDocumentFragment();
+
+      for (const edge of edges) {
+        const from = nodes[edge.from];
+        const to = nodes[edge.to];
+
+        if (!from || !to) continue;
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+
+        path.setAttribute("class", "svg-edge");
+        path.setAttribute(
+          "d",
+          `M ${from.x} ${from.y + 26}
+           C ${from.x} ${from.y + 68},
+             ${to.x} ${to.y - 68},
+             ${to.x} ${to.y - 26}`
+        );
+
+        fragment.appendChild(path);
+      }
+
+      for (const node of nodes) {
+        const isHighlighted = node.id === highlightedNodeId;
+
+        const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        group.setAttribute("transform", `translate(${node.x}, ${node.y})`);
+
+        const width = isHighlighted ? 230 : 185;
+        const height = isHighlighted ? 76 : 60;
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", String(-width / 2));
+        rect.setAttribute("y", String(-height / 2));
+        rect.setAttribute("width", String(width));
+        rect.setAttribute("height", String(height));
+        rect.setAttribute("rx", "16");
+        rect.setAttribute(
+          "class",
+          isHighlighted ? "svg-node-card highlighted" : "svg-node-card"
+        );
+
+        const nameText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        nameText.setAttribute("x", "0");
+        nameText.setAttribute("y", "-8");
+        nameText.setAttribute(
+          "class",
+          isHighlighted ? "svg-node-name highlighted-text" : "svg-node-name"
+        );
+        nameText.textContent = truncate(node.name, isHighlighted ? 26 : 22);
+
+        const metaText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        metaText.setAttribute("x", "0");
+        metaText.setAttribute("y", "15");
+        metaText.setAttribute(
+          "class",
+          isHighlighted ? "svg-node-meta highlighted-meta" : "svg-node-meta"
+        );
+        metaText.textContent = truncate(
+          `${node.roll || "No roll"} · ${node.childCount} mentees`,
+          28
+        );
+
+        group.appendChild(rect);
+        group.appendChild(nameText);
+        group.appendChild(metaText);
+
+        fragment.appendChild(group);
+      }
+
+      svgWorld.appendChild(fragment);
+      updateSvgTransform();
+    }
+
+    function updateSvgTransform() {
+      svgWorld.setAttribute(
+        "transform",
+        `translate(${camera.x}, ${camera.y}) scale(${camera.scale})`
+      );
+    }
+
+    function updateZoomBadge() {
+      zoomBadge.textContent = `${Math.round(camera.scale * 100)}%`;
+    }
+
+    function drawBackground(width, height) {
+      ctx.save();
+
+      const gridSize = 48;
+      const offsetX = camera.x % gridSize;
+      const offsetY = camera.y % gridSize;
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+      ctx.lineWidth = 1;
+
+      ctx.beginPath();
+
+      for (let x = offsetX; x < width; x += gridSize) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+      }
+
+      for (let y = offsetY; y < height; y += gridSize) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+      }
+
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawEmptyState(width, height) {
+      ctx.save();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 28px Inter, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("Load the full family tree", width / 2, height / 2 - 12);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "15px Inter, Arial";
+      ctx.fillText("Worker computes layout. Canvas/SVG renders the result.", width / 2, height / 2 + 20);
+
+      ctx.restore();
+    }
+
+    function isVisibleWorld(x, y, margin = 260) {
+      const size = getCanvasSize();
+
+      const sx = x * camera.scale + camera.x;
+      const sy = y * camera.scale + camera.y;
+
+      return (
+        sx > -margin &&
+        sy > -margin &&
+        sx < size.width + margin &&
+        sy < size.height + margin
+      );
+    }
+
+    function drawEdges() {
+      ctx.strokeStyle = "rgba(71, 85, 105, 0.28)";
+      ctx.lineWidth = Math.max(1.2 / camera.scale, 1);
+
+      ctx.beginPath();
+
+      for (const edge of edges) {
+        const from = nodes[edge.from];
+        const to = nodes[edge.to];
+
+        if (!from || !to) continue;
+
+        if (!isVisibleWorld(from.x, from.y) && !isVisibleWorld(to.x, to.y)) {
+          continue;
+        }
+
+        ctx.moveTo(from.x, from.y + 26);
+        ctx.bezierCurveTo(
+          from.x,
+          from.y + 68,
+          to.x,
+          to.y - 68,
+          to.x,
+          to.y - 26
+        );
+      }
+
+      ctx.stroke();
+    }
+
+    function drawNodes() {
+      for (const node of nodes) {
+        if (!isVisibleWorld(node.x, node.y)) continue;
+
+        const isHighlighted = node.id === highlightedNodeId;
+
+        if (camera.scale < 0.22 && !isHighlighted) {
+          drawTinyNode(node);
+        } else {
+          drawCardNode(node, isHighlighted);
+        }
+      }
+    }
+
+    function drawTinyNode(node) {
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.2 / camera.scale;
+      ctx.stroke();
+    }
+
+    function drawCardNode(node, isHighlighted) {
+      const w = isHighlighted ? 230 : 185;
+      const h = isHighlighted ? 76 : 60;
+      const r = 16;
+
+      ctx.save();
+
+      ctx.shadowColor = isHighlighted
+        ? "rgba(37, 99, 235, 0.35)"
+        : "rgba(15, 23, 42, 0.12)";
+      ctx.shadowBlur = isHighlighted ? 24 : 14;
+      ctx.shadowOffsetY = 8;
+
+      ctx.beginPath();
+      roundedRect(node.x - w / 2, node.y - h / 2, w, h, r);
+
+      ctx.fillStyle = isHighlighted ? "#1d4ed8" : "#ffffff";
+      ctx.fill();
+
+      ctx.shadowColor = "transparent";
+      ctx.strokeStyle = isHighlighted ? "#1d4ed8" : "#cbd5e1";
+      ctx.lineWidth = 1.4 / camera.scale;
+      ctx.stroke();
+
+      ctx.fillStyle = isHighlighted ? "#ffffff" : "#0f172a";
+      ctx.font = `${isHighlighted ? "800 15px" : "700 13px"} Inter, Arial`;
+      ctx.textAlign = "center";
+
+      ctx.fillText(
+        truncate(node.name, isHighlighted ? 26 : 22),
+        node.x,
+        node.y - 9
+      );
+
+      ctx.fillStyle = isHighlighted ? "#dbeafe" : "#64748b";
+      ctx.font = `${isHighlighted ? "12px" : "11px"} Inter, Arial`;
+
+      const meta = `${node.roll || "No roll"} · ${node.childCount} mentees`;
+      ctx.fillText(truncate(meta, 28), node.x, node.y + 14);
+
+      ctx.restore();
+    }
+
+    function roundedRect(x, y, width, height, radius) {
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+    }
+
+    function truncate(text, limit) {
+      if (!text) return "";
+      if (text.length <= limit) return text;
+      return text.slice(0, limit - 1) + "…";
+    }
+
+    function screenToWorld(screenX, screenY) {
+      return {
+        x: (screenX - camera.x) / camera.scale,
+        y: (screenY - camera.y) / camera.scale
+      };
+    }
+
+    canvas.addEventListener("mousedown", (event) => {
+      isDragging = true;
+      lastMouse.x = event.clientX;
+      lastMouse.y = event.clientY;
+    });
+
+    canvas.addEventListener("mousemove", (event) => {
+      if (isDragging) {
+        const dx = event.clientX - lastMouse.x;
+        const dy = event.clientY - lastMouse.y;
+
+        camera.x += dx;
+        camera.y += dy;
+
+        lastMouse.x = event.clientX;
+        lastMouse.y = event.clientY;
+
+        tooltip.style.display = "none";
+        requestRender();
+        return;
+      }
+
+      showTooltipIfNearNode(event);
+    });
+
+    canvas.addEventListener("mouseup", () => {
+      isDragging = false;
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      isDragging = false;
+      tooltip.style.display = "none";
+    });
+
+    canvas.addEventListener("wheel", (event) => {
+      event.preventDefault();
+
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = event.clientX - rect.left;
+      const mouseY = event.clientY - rect.top;
+
+      const beforeZoom = screenToWorld(mouseX, mouseY);
+
+      const zoomFactor = event.deltaY < 0 ? 1.12 : 0.88;
+
+      camera.scale *= zoomFactor;
+      camera.scale = Math.max(0.04, Math.min(camera.scale, 3.5));
+
+      const afterZoom = screenToWorld(mouseX, mouseY);
+
+      camera.x += (afterZoom.x - beforeZoom.x) * camera.scale;
+      camera.y += (afterZoom.y - beforeZoom.y) * camera.scale;
+
+      requestRender();
+    }, { passive: false });
+
+    function showTooltipIfNearNode(event) {
+      if (!nodes.length || camera.scale < 0.18) {
+        tooltip.style.display = "none";
+        return;
+      }
+
+      const rect = canvas.getBoundingClientRect();
+      const world = screenToWorld(event.clientX - rect.left, event.clientY - rect.top);
+
+      let nearest = null;
+      let bestDistance = Infinity;
+
+      for (const node of nodes) {
+        if (!isVisibleWorld(node.x, node.y, 120)) continue;
+
+        const dx = node.x - world.x;
+        const dy = node.y - world.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          nearest = node;
+        }
+      }
+
+      if (nearest && bestDistance < 60) {
+        tooltip.style.display = "block";
+        tooltip.style.left = event.clientX + 14 + "px";
+        tooltip.style.top = event.clientY + 14 + "px";
+
+        tooltip.innerHTML = `
+          <b>${nearest.name}</b>
+          Roll: ${nearest.roll || "N/A"}<br/>
+          Mentees: ${nearest.childCount}
+        `;
+      } else {
+        tooltip.style.display = "none";
+      }
+    }
+
+    let searchTimer = null;
+
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+
+      searchTimer = setTimeout(() => {
+        if (!worker) return;
+
+        worker.postMessage({
+          type: "SEARCH",
+          payload: searchInput.value
+        });
+      }, 180);
+    });
+
+    render();
+  </script>
+</body>
+</html>

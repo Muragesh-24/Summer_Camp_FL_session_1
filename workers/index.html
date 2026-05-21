@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Main Thread vs Web Worker Demo</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      padding: 30px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    .navbar {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 22px;
+      padding: 12px 14px;
+      background: #1e293b;
+      border-radius: 12px;
+      width: fit-content;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: #020617;
+      background: #38bdf8;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: bold;
+      transition: background 0.2s ease;
+    }
+
+    .nav-link:hover {
+      background: #7dd3fc;
+    }
+
+    .box {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 14px;
+      margin-top: 20px;
+      max-width: 750px;
+    }
+
+    button {
+      padding: 12px 18px;
+      margin: 8px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      background: #38bdf8;
+      color: #020617;
+    }
+
+    button:hover {
+      background: #7dd3fc;
+    }
+
+    input {
+      padding: 12px;
+      width: 300px;
+      border-radius: 8px;
+      border: none;
+      margin-top: 10px;
+    }
+
+    #ball {
+      width: 55px;
+      height: 55px;
+      background: #22c55e;
+      border-radius: 50%;
+      margin-top: 30px;
+      position: relative;
+      animation: move 1s infinite alternate linear;
+    }
+
+    @keyframes move {
+      from {
+        left: 0;
+      }
+      to {
+        left: 400px;
+      }
+    }
+
+    #status {
+      margin-top: 15px;
+      font-size: 18px;
+      color: #facc15;
+    }
+
+    .note {
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+
+    code {
+      color: #67e8f9;
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="navbar">
+    <a
+      class="nav-link"
+      href="https://your-nextjs-site.example.com"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Next.js Website
+    </a>
+    <a class="nav-link" href="../familytree/index.html">
+      Family Tree Index
+    </a>
+  </nav>
+
+  <h1>Main Thread vs Web Worker Demo</h1>
+
+  <p class="note">
+    Watch the green ball and try typing in the input box.
+    When heavy work runs on the main thread, the UI freezes.
+    When heavy work runs in a Web Worker, the UI stays responsive.
+  </p>
+
+  <div class="box">
+    <h2>Try interacting with the page</h2>
+
+    <input type="text" placeholder="Try typing while work is running..." />
+
+    <div id="ball"></div>
+
+    <p id="status">Status: Ready</p>
+
+    <button onclick="runOnMainThread()">
+      Run Heavy Work on Main Thread
+    </button>
+
+    <button onclick="runInWorker()">
+      Run Heavy Work in Web Worker
+    </button>
+  </div>
+
+  <script>
+    const statusText = document.getElementById("status");
+
+  
+    function heavyCalculation() {
+      let sum = 0;
+
+      for (let i = 0; i < 5_000_000_000; i++) {
+        sum += i;
+      }
+
+      return sum;
+    }
+
+    function runOnMainThread() {
+      statusText.textContent =
+        "Status: Running heavy work on MAIN THREAD... UI will freeze";
+
+   
+      setTimeout(() => {
+        const start = performance.now();
+
+        heavyCalculation();
+
+        const end = performance.now();
+
+        statusText.textContent =
+          "Status: Main thread work done in " +
+          ((end - start) / 1000).toFixed(2) +
+          " seconds";
+      }, 100);
+    }
+
+    function runInWorker() {
+      statusText.textContent =
+        "Status: Running heavy work in WEB WORKER... UI should stay smooth";
+
+      /*
+        1. Create / initialize worker
+      */
+      const worker = new Worker("worker.js");
+
+      /*
+        2. Send task to worker
+      */
+      worker.postMessage({
+        task: "heavyCalculation",
+        limit: 5_000_000_000,
+      });
+
+      /*
+        3. Receive result from worker
+      */
+      worker.onmessage = function (event) {
+        const data = event.data;
+
+        statusText.textContent =
+          "Status: Worker work done in " +
+          data.time +
+          " seconds";
+
+        /*
+          4. Stop worker after work is done
+        */
+        worker.terminate();
+      };
+
+      /*
+        5. Handle worker errors
+      */
+      worker.onerror = function (error) {
+        statusText.textContent = "Status: Worker error";
+        console.error("Worker error:", error);
+
+        worker.terminate();
+      };
+    }
+  </script>
+</body>
+</html>
